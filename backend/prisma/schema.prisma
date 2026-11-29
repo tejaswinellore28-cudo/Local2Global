@@ -1,0 +1,19 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+enum Role { CUSTOMER SELLER ADMIN }
+enum PaymentMethod { COD UPI CARD NET_BANKING }
+enum PaymentStatus { PENDING SUCCESSFUL FAILED REFUNDED }
+enum OrderStatus { NEW CONFIRMED PREPARING READY OUT_FOR_DELIVERY DELIVERED CANCELLED }
+model User { id Int @id @default(autoincrement()) name String email String @unique phone String? passwordHash String role Role @default(CUSTOMER) language String @default("en") createdAt DateTime @default(now()) seller SellerProfile? orders Order[] addresses Address[] cart Cart? }
+model SellerProfile { id Int @id @default(autoincrement()) userId Int @unique user User @relation(fields:[userId],references:[id],onDelete:Cascade) businessType String? location String? store Store? }
+model Store { id Int @id @default(autoincrement()) sellerId Int @unique seller SellerProfile @relation(fields:[sellerId],references:[id],onDelete:Cascade) name String slug String @unique description String? location String? phone String? logoUrl String? published Boolean @default(false) products Product[] views StoreView[] createdAt DateTime @default(now()) }
+model Category { id Int @id @default(autoincrement()) name String @unique products Product[] }
+model Product { id Int @id @default(autoincrement()) storeId Int store Store @relation(fields:[storeId],references:[id],onDelete:Cascade) categoryId Int? category Category? @relation(fields:[categoryId],references:[id]) name String description String? price Float quantity Int @default(0) imageUrl String? deliveryAvailable Boolean @default(true) published Boolean @default(true) translations Translation[] cartItems CartItem[] orderItems OrderItem[] createdAt DateTime @default(now()) }
+model Cart { id Int @id @default(autoincrement()) userId Int @unique user User @relation(fields:[userId],references:[id],onDelete:Cascade) items CartItem[] }
+model CartItem { id Int @id @default(autoincrement()) cartId Int cart Cart @relation(fields:[cartId],references:[id],onDelete:Cascade) productId Int product Product @relation(fields:[productId],references:[id]) quantity Int @default(1) @@unique([cartId,productId]) }
+model Address { id Int @id @default(autoincrement()) userId Int user User @relation(fields:[userId],references:[id],onDelete:Cascade) name String phone String address String city String state String pincode String }
+model Order { id Int @id @default(autoincrement()) userId Int user User @relation(fields:[userId],references:[id]) storeId Int store Store @relation(fields:[storeId],references:[id]) total Float status OrderStatus @default(NEW) createdAt DateTime @default(now()) addressId Int? address Address? @relation(fields:[addressId],references:[id]) items OrderItem[] payment Payment? }
+model OrderItem { id Int @id @default(autoincrement()) orderId Int order Order @relation(fields:[orderId],references:[id],onDelete:Cascade) productId Int product Product @relation(fields:[productId],references:[id]) name String price Float quantity Int }
+model Payment { id Int @id @default(autoincrement()) orderId Int @unique order Order @relation(fields:[orderId],references:[id],onDelete:Cascade) method PaymentMethod status PaymentStatus @default(PENDING) transactionId String? amount Float createdAt DateTime @default(now()) }
+model Translation { id Int @id @default(autoincrement()) productId Int product Product @relation(fields:[productId],references:[id],onDelete:Cascade) language String name String description String? @@unique([productId,language]) }
+model StoreView { id Int @id @default(autoincrement()) storeId Int store Store @relation(fields:[storeId],references:[id],onDelete:Cascade) viewedAt DateTime @default(now()) }

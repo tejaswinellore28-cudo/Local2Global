@@ -1,0 +1,4 @@
+const router=require('express').Router(),prisma=require('../client'),auth=require('../middleware/auth');
+router.get('/',auth(),async(req,res)=>{let c=await prisma.cart.findUnique({where:{userId:req.user.id},include:{items:{include:{product:true}}}});res.json(c||{items:[]})});
+router.post('/items',auth(),async(req,res)=>{let c=await prisma.cart.upsert({where:{userId:req.user.id},create:{userId:req.user.id},update:{}});const q=Number(req.body.quantity||1);const item=await prisma.cartItem.upsert({where:{cartId_productId:{cartId:c.id,productId:+req.body.productId}},create:{cartId:c.id,productId:+req.body.productId,quantity:q},update:{quantity:{increment:q}}});res.json(item)});
+router.delete('/items/:id',auth(),async(req,res)=>{await prisma.cartItem.delete({where:{id:+req.params.id}});res.json({ok:true})});module.exports=router;

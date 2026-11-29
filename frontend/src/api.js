@@ -1,0 +1,1 @@
+const API='/api';export async function api(path,opts={}){const token=localStorage.getItem('token');const r=await fetch(API+path,{...opts,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Request failed');return d}
