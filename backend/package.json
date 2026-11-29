@@ -1,1 +1,28 @@
-{"scripts":{"dev":"node --watch index.js","start":"node index.js","prisma":"prisma generate","seed":"prisma db seed"},"dependencies":{"@prisma/client":"^7.10.1","bcryptjs":"latest","cors":"latest","dotenv":"latest","express":"latest","jsonwebtoken":"latest","multer":"latest","zod":"latest"},"devDependencies":{"prisma":"^7.10.1"},"prisma":{"seed":"node prisma/seed.js"}}
+{
+   "engines": {
+    "node": "22.x"
+  },
+  
+  "scripts":{
+    "dev":"node --watch index.js",
+    "start":"node index.js",
+    "prisma":"prisma generate",
+    "seed":"prisma db seed"
+  },
+  "dependencies":{
+    "@prisma/client":"6.19.0",
+    "bcryptjs":"latest",
+    "cors":"latest",
+    "dotenv":"latest",
+    "express":"latest",
+    "jsonwebtoken":"latest",
+    "multer":"latest",
+    "zod":"latest"
+  },
+  "devDependencies":{
+    "prisma":"6.19.0"
+  },
+  "prisma":{
+    "seed":"node prisma/seed.js"
+  }
+}
