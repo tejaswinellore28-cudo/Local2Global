@@ -6,3 +6,4 @@ import MultilingualVoiceDescription from '../components/MultilingualVoiceDescrip
   placeholder="Tap the mic to speak your product description..."
 />
 
+
