@@ -1,19 +1,27 @@
 import { useState, useRef, useEffect } from 'react';
 
-// Map human-readable language names to BCP-47 speech recognition codes
+// Map both full names and short language codes to BCP-47 speech recognition codes
 const LANGUAGE_MAP = {
   English: 'en-IN',
+  en: 'en-IN',
   Telugu: 'te-IN',
+  te: 'te-IN',
   Hindi: 'hi-IN',
+  hi: 'hi-IN',
   Tamil: 'ta-IN',
+  ta: 'ta-IN',
   Kannada: 'kn-IN',
+  kn: 'kn-IN',
   Marathi: 'mr-IN',
+  mr: 'mr-IN',
   Urdu: 'ur-IN',
+  ur: 'ur-IN',
   Bengali: 'bn-IN',
+  bn: 'bn-IN',
 };
 
 export default function MultilingualVoiceDescription({
-  value,
+  value = '',
   onChange,
   selectedLanguage = 'English',
   placeholder = 'Type or tap the mic to describe in your chosen language...',
@@ -22,14 +30,14 @@ export default function MultilingualVoiceDescription({
   const [isListening, setIsListening] = useState(false);
   const [livePreview, setLivePreview] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const recognitionRef = useRef(null);
 
-  // Stop listening automatically if the user switches languages mid-recording
+  const recognitionRef = useRef(null);
+  const valueRef = useRef(value);
+
+  // Keep valueRef synced with the latest text so continuous speech appends properly
   useEffect(() => {
-    if (isListening) {
-      stopListening();
-    }
-  }, [selectedLanguage]);
+    valueRef.current = value;
+  }, [value]);
 
   const stopListening = () => {
     if (recognitionRef.current) {
@@ -39,6 +47,22 @@ export default function MultilingualVoiceDescription({
     setIsListening(false);
     setLivePreview('');
   };
+
+  // Stop listening automatically if the user switches languages mid-recording
+  useEffect(() => {
+    if (isListening) {
+      stopListening();
+    }
+  }, [selectedLanguage]);
+
+  // Clean up microphone access when component unmounts (e.g., on form submit or route change)
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    };
+  }, []);
 
   const toggleRecording = () => {
     setErrorMsg('');
@@ -56,10 +80,9 @@ export default function MultilingualVoiceDescription({
     }
 
     const recognition = new SpeechRecognition();
-    // Set speech engine to the exact language chosen by the entrepreneur/customer
     recognition.lang = LANGUAGE_MAP[selectedLanguage] || 'en-IN';
-    recognition.continuous = true; // Keeps listening until user clicks Stop
-    recognition.interimResults = true; // Shows live words while speaking
+    recognition.continuous = true;
+    recognition.interimResults = true;
 
     recognition.onstart = () => {
       setIsListening(true);
@@ -83,9 +106,12 @@ export default function MultilingualVoiceDescription({
 
       if (finalTranscript) {
         const cleaned = finalTranscript.trim();
-        const updatedText = value
-          ? `${value.trim()} ${cleaned}`
+        const currentText = valueRef.current || '';
+        const updatedText = currentText
+          ? `${currentText.trim()} ${cleaned}`
           : cleaned;
+
+        valueRef.current = updatedText;
         onChange(updatedText);
       }
     };
@@ -93,6 +119,8 @@ export default function MultilingualVoiceDescription({
     recognition.onerror = (event) => {
       if (event.error === 'not-allowed') {
         setErrorMsg('Microphone permission denied. Please allow mic access in browser.');
+      } else if (event.error === 'no-speech') {
+        setErrorMsg('No speech detected. Tap the mic and try speaking again.');
       } else if (event.error !== 'aborted') {
         setErrorMsg(`Voice error: ${event.error}`);
       }
@@ -106,7 +134,12 @@ export default function MultilingualVoiceDescription({
     };
 
     recognitionRef.current = recognition;
-    recognition.start();
+    try {
+      recognition.start();
+    } catch (err) {
+      setErrorMsg('Could not start microphone. Please try again.');
+      setIsListening(false);
+    }
   };
 
   return (
@@ -124,6 +157,7 @@ export default function MultilingualVoiceDescription({
             border: isListening ? '2px solid #ef4444' : '1px solid #d1d5db',
             fontSize: '15px',
             resize: 'vertical',
+            boxSizing: 'border-box',
           }}
         />
 
