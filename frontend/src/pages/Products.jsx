@@ -13,7 +13,6 @@ const LANGUAGES = [
   'Urdu',
   'Bengali',
 ];
-
 export default function Products() {
   const { user } = useAuth();
   const [products, setProducts] = useState([]);
