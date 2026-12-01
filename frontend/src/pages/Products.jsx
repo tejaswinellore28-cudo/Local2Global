@@ -13,6 +13,7 @@ const LANGUAGES = [
   'Urdu',
   'Bengali',
 ];
+
 export default function Products() {
   const { user } = useAuth();
   const [products, setProducts] = useState([]);
@@ -20,7 +21,7 @@ export default function Products() {
   const [error, setError] = useState('');
 
   // Form states for adding a new product
-  const [title, setTitle] = useState('');
+  const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
@@ -49,7 +50,7 @@ export default function Products() {
 
   const handleAddProduct = async (e) => {
     e.preventDefault();
-    if (!title.trim() || !price) return;
+    if (!name.trim() || !price) return;
 
     try {
       setSubmitting(true);
@@ -57,16 +58,16 @@ export default function Products() {
       await api('/products', {
         method: 'POST',
         body: JSON.stringify({
-          name: title,
-          title,
+          name,
           price: Number(price),
           category: category || 'General',
           description,
           stock: 10,
+          quantity: 10,
         }),
       });
 
-      setTitle('');
+      setName('');
       setPrice('');
       setCategory('');
       setDescription('');
@@ -159,8 +160,8 @@ export default function Products() {
             <input
               type="text"
               placeholder="Product Name"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               required
               style={{
                 padding: '10px 12px',
@@ -237,7 +238,7 @@ export default function Products() {
         >
           {products.map((item) => (
             <div
-              key={item.id || item._id}
+              key={item.id}
               className="card"
               style={{
                 border: '1px solid #e5e7eb',
@@ -256,7 +257,7 @@ export default function Products() {
                 {item.category || 'Local Goods'}
               </span>
               <h3 style={{ fontSize: '18px', margin: '6px 0' }}>
-                {item.title || item.name}
+                {item.name}
               </h3>
               <p style={{ color: '#4b5563', fontSize: '14px', marginBottom: '12px' }}>
                 {item.description}
