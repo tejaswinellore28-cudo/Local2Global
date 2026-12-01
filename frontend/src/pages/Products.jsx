@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
+import { api } from '../api';
+import { useAuth } from '../AuthContext';
 import MultilingualVoiceDescription from '../components/MultilingualVoiceDescription';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const LANGUAGES = [
   'English',
@@ -15,6 +15,7 @@ const LANGUAGES = [
 ];
 
 export default function Products() {
+  const { user } = useAuth();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,19 +28,14 @@ export default function Products() {
   const [submitting, setSubmitting] = useState(false);
 
   // Language state for voice input
-  const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-  const [language, setLanguage] = useState(storedUser?.language || 'Telugu');
+  const [language, setLanguage] = useState(user?.language || 'Telugu');
 
-  const token = localStorage.getItem('token');
-  const isSellerOrAdmin =
-    storedUser?.role === 'SELLER' || storedUser?.role === 'ADMIN';
+  const isSellerOrAdmin = user?.role === 'SELLER' || user?.role === 'ADMIN';
 
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${API_URL}/products`);
-      if (!res.ok) throw new Error('Failed to load products');
-      const data = await res.json();
+      const data = await api('/products');
       setProducts(Array.isArray(data) ? data : data.products || []);
     } catch (err) {
       setError(err.message || 'Could not fetch products');
@@ -59,25 +55,17 @@ export default function Products() {
     try {
       setSubmitting(true);
       setError('');
-      const res = await fetch(`${API_URL}/products`, {
+      await api('/products', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
         body: JSON.stringify({
           name: title,
           title,
           price: Number(price),
           category: category || 'General',
           description,
+          stock: 10,
         }),
       });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || 'Failed to add product');
-      }
 
       setTitle('');
       setPrice('');
@@ -92,7 +80,7 @@ export default function Products() {
   };
 
   return (
-    <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '24px' }}>
+    <div className="container" style={{ maxWidth: '1000px', margin: '0 auto', padding: '24px' }}>
       <div
         style={{
           display: 'flex',
@@ -148,6 +136,7 @@ export default function Products() {
       {isSellerOrAdmin && (
         <form
           onSubmit={handleAddProduct}
+          className="card"
           style={{
             backgroundColor: '#f9fafb',
             padding: '20px',
@@ -218,6 +207,7 @@ export default function Products() {
           <button
             type="submit"
             disabled={submitting}
+            className="btn"
             style={{
               backgroundColor: '#4f46e5',
               color: '#ffffff',
@@ -249,6 +239,7 @@ export default function Products() {
           {products.map((item) => (
             <div
               key={item.id || item._id}
+              className="card"
               style={{
                 border: '1px solid #e5e7eb',
                 borderRadius: '10px',
